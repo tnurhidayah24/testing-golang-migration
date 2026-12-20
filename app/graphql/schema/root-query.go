@@ -11,7 +11,7 @@ func initRootQuery(middleware *context.Access, features modules) graphql.ObjectC
 	queryFields := graphql.Fields{
 		"me":                 middleware.Auth(authSchema.MeSchema()),
 		"view_article":       middleware.Auth(features.Article.Get()),
-		"article_page":       middleware.Auth(features.Article.Page()),
+		"article_page":       middleware.Public(features.Article.Page()),
 		"article_categories": middleware.Auth(features.Article.Categories()),
 		// generate:queries
 	}
