@@ -1,0 +1,62 @@
+name: Deploy after CI
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # Enable only after configuring protected branches, environments and runners.
+    if: >-
+      false &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    environment: ${{ github.event.workflow_run.head_branch == 'main' && 'production' || 'development' }}
+    runs-on: [self-hosted, linux, "${{ github.event.workflow_run.head_branch == 'main' && 'deploy-production' || 'deploy-development' }}"]
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: false
+    env:
+      REVISION: ${{ github.event.workflow_run.head_sha }}
+      TARGET: ${{ github.event.workflow_run.head_branch == 'main' && 'production' || 'development' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Build, migrate and check readiness
+        shell: bash
+        run: |
+          set -euo pipefail
+          envfile="/etc/golang-migration/$TARGET.env"
+          test -r "$envfile"
+          name="golang-migration-$TARGET"
+          image="$name:$REVISION"
+          docker build -t "$image" .
+          previous=$(docker inspect -f '{{.Image}}' "$name" 2>/dev/null || true)
+          network="$name-net"
+          docker run --rm --network "$network" --env-file "$envfile" -e APP_ENV="$TARGET" "$image" ./golang-migration migrate up
+          start_app() {
+            docker run -d --name "$name" --network "$network" --restart unless-stopped \
+              --env-file "$envfile" -e APP_ENV="$TARGET" -e BIND_HOST=0.0.0.0 -e ACTIVE_PORT=8000 \
+              -p 127.0.0.1:8000:8000 "$1" || return 1
+            curl --retry 12 --retry-delay 2 --retry-connrefused --max-time 4 --fail --silent --show-error http://127.0.0.1:8000/ready
+          }
+          if [[ -n "$previous" ]]; then
+            docker stop -t 20 "$name"
+            docker rm "$name"
+          fi
+          if ! start_app "$image"; then
+            docker rm -f "$name" || true
+            if [[ -n "$previous" ]]; then
+              start_app "$previous" || echo "::error::Manual recovery required"
+            fi
+            exit 1
+          fi

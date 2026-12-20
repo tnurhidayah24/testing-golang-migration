@@ -1,0 +1,12 @@
+package {{name}}
+
+import (
+ "github.com/graphql-go/graphql"
+ "{{base}}/app/graphql/pagination"
+)
+
+var Item=graphql.NewObject(graphql.ObjectConfig{Name:"{{Title}}", Fields:graphql.Fields{
+ "id":{Type:graphql.Int},
+ "name":{Type:graphql.String},
+}})
+var Page=pagination.PageType("{{Title}}",Item)

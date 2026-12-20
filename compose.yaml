@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-postgres}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    environment:
+      DB_HOST: db
+      DB_SSLMODE: ${DB_SSLMODE:-disable}
+      ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-15m}
+      SESSION_TTL: ${SESSION_TTL:-168h}
+      SESSION_CLEANUP_ENABLED: "${SESSION_CLEANUP_ENABLED:-true}"
+      SESSION_CLEANUP_INTERVAL: ${SESSION_CLEANUP_INTERVAL:-24h}
+      SESSION_RETENTION: ${SESSION_RETENTION:-168h}
+      SESSION_CLEANUP_BATCH_SIZE: ${SESSION_CLEANUP_BATCH_SIZE:-1000}
+      QUERY_TIMEOUT: ${QUERY_TIMEOUT:-5s}
+      API_RATE_LIMIT: ${API_RATE_LIMIT:-120}
+      LOGIN_RATE_LIMIT: ${LOGIN_RATE_LIMIT:-5}
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_NAME: ${DB_NAME:-postgres}
+      ACTIVE_PORT: 8000
+      JWT_SECRET: ${JWT_SECRET:-}
+      APP_ENV: ${APP_ENV:-production}
+      BIND_HOST: 0.0.0.0
+    ports:
+      - "127.0.0.1:${ACTIVE_PORT:-8000}:8000"
+    stop_grace_period: 20s
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/ready"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

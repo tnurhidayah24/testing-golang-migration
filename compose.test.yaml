@@ -1,0 +1,28 @@
+name: golang-migration-tests
+services:
+  testdb:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: starter_test
+      POSTGRES_PASSWORD: disposable
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "starter_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  tests:
+    build:
+      context: .
+      target: modules
+    volumes:
+      - ./app:/src/app:ro
+      - ./main.go:/src/main.go:ro
+    environment:
+      RUN_ISOLATED_DB_TEST: "1"
+      TEST_GENERATED_MODULE: ${TEST_GENERATED_MODULE:-0}
+    depends_on:
+      testdb:
+        condition: service_healthy
+    command: ["go","test","-count=1","./..."]

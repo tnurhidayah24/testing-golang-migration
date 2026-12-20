@@ -1,0 +1,6 @@
+CREATE SCHEMA IF NOT EXISTS "{{name}}";
+CREATE TABLE "{{name}}".mod_{{name}} (
+ id serial PRIMARY KEY,
+ name varchar(150) NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now()
+);

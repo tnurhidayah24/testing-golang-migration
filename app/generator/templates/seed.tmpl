@@ -1,0 +1,11 @@
+package seeder
+
+import (
+ model "{{base}}/app/database/models/{{name}}"
+ "gorm.io/gorm"
+)
+
+func Seed{{Title}}(tx *gorm.DB) error {
+ row:=model.{{Title}}{Name:"Sample {{Title}}"}
+ return tx.Table(row.TableName()).Where("name = ?",row.Name).FirstOrCreate(&row).Error
+}

@@ -1,0 +1,15 @@
+services:
+  app:
+    image: golang-migration-air:local
+    pull_policy: build
+    build:
+      context: .
+      target: development
+    environment:
+      APP_ENV: development
+    volumes:
+      - ./app:/src/app:ro
+      - ./main.go:/src/main.go:ro
+      - ./go.mod:/src/go.mod:ro
+      - ./go.sum:/src/go.sum:ro
+      - ./.air.toml:/src/.air.toml:ro

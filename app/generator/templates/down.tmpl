@@ -1,0 +1,3 @@
+-- Rollback deletes all module data. Back up the table before proceeding.
+DROP TABLE IF EXISTS "{{name}}".mod_{{name}} RESTRICT;
+DROP SCHEMA IF EXISTS "{{name}}" RESTRICT;
