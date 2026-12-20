@@ -14,6 +14,7 @@ import (
 type Fields struct{ r *resolver.Resolver }
 
 func New(db *gorm.DB) *Fields { return &Fields{r: resolver.New(service.New(repo.New(db)))} }
+
 func (f *Fields) Get() *graphql.Field {
 	return &graphql.Field{Type: types.Item, Args: input.ID(), Resolve: f.r.Get}
 }
