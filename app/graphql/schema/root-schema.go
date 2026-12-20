@@ -5,16 +5,19 @@ import (
 
 	"github.com/graphql-go/graphql"
 	appcontext "github.com/tnurhidayah24/testing-golang-migration/app/context"
+	articleSchema "github.com/tnurhidayah24/testing-golang-migration/app/graphql/schema/article"
 	"gorm.io/gorm"
 	// generate:imports
 )
 
 type modules struct {
+	Article *articleSchema.Fields
 	// generate:modules
 }
 
 func InitGraphQLSchema(db *gorm.DB) (graphql.Schema, appcontext.Policies, func(context.Context) context.Context, error) {
 	features := modules{
+		Article: articleSchema.New(db),
 		// generate:wire
 	}
 	var prepareCtx func(context.Context) context.Context

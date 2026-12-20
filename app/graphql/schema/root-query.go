@@ -9,7 +9,9 @@ import (
 
 func initRootQuery(middleware *context.Access, features modules) graphql.ObjectConfig {
 	queryFields := graphql.Fields{
-		"me": middleware.Auth(authSchema.MeSchema()),
+		"me":           middleware.Auth(authSchema.MeSchema()),
+		"view_article": middleware.Auth(features.Article.Get()),
+		"article_page": middleware.Auth(features.Article.Page()),
 		// generate:queries
 	}
 	return graphql.ObjectConfig{

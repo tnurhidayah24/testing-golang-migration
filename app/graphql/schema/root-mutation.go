@@ -9,9 +9,12 @@ import (
 
 func initRootMutation(middleware *context.Access, features modules) graphql.ObjectConfig {
 	mutationFields := graphql.Fields{
-		"login":        middleware.Public(authSchema.LoginSchema()),
-		"refreshToken": middleware.Public(authSchema.RefreshTokenSchema()),
-		"logout":       middleware.Auth(authSchema.LogoutSchema()),
+		"login":         middleware.Public(authSchema.LoginSchema()),
+		"refreshToken":  middleware.Public(authSchema.RefreshTokenSchema()),
+		"logout":        middleware.Auth(authSchema.LogoutSchema()),
+		"createArticle": middleware.Role("admin", features.Article.Create()),
+		"updateArticle": middleware.Role("admin", features.Article.Update()),
+		"deleteArticle": middleware.Role("admin", features.Article.Delete()),
 		// generate:mutations
 	}
 	return graphql.ObjectConfig{
